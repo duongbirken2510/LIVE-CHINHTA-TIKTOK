@@ -49,7 +49,17 @@ export function Dashboard({
   const [busy, setBusy] = useState(false);
   const [shuttingDown, setShuttingDown] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [simWarning, setSimWarning] = useState('');
   const [vieneu, setVieneu] = useState<VieneuStatus>({ state: 'loading', voice: 'Adam bựa', edgeVoice: 'vi-VN-NamMinhNeural', voices: [] });
+
+  const triggerTestEvent = (type: string, data: Record<string, unknown>) => {
+    setSimWarning(
+      status?.isConnected
+        ? '🚨 CẢNH BÁO AN TOÀN KÊNH: Đang kết nối phòng LIVE thật! Các nút giả lập chỉ dùng để kiểm tra offline — tuyệt đối không bấm khi đang phát LIVE thật trên TikTok để tránh lỗi Tính toàn vẹn & xác thực.'
+        : '⚠️ Lưu ý an toàn kênh: Các nút giả lập chỉ dùng để kiểm tra giao diện & âm thanh khi chưa lên sóng — không bấm khi đang phát LIVE thật trên TikTok.'
+    );
+    void emitTest(type, data);
+  };
 
   const port = window.location.port || '4016';
   const stageUrl = `http://lvh.me:${port}/?view=stage`;
@@ -377,51 +387,61 @@ export function Dashboard({
           </Card>
 
           {/* CARD 3: Giả lập (test khi chưa live) */}
-          <Card title="Giả lập 1 chạm (test khi chưa live)">
+          <Card title="Giả lập 1 chạm (chỉ dùng để kiểm tra trước khi LIVE)">
             <div className="flex flex-wrap gap-2">
-              <Btn tone="ghost" onClick={() => emitTest('member', pick())}>
+              <Btn tone="ghost" onClick={() => triggerTestEvent('member', pick())}>
                 👋 Người vào
               </Btn>
               {sampleAnswer && (
-                <Btn tone="primary" onClick={() => emitTest('chat', { ...pick(), comment: sampleAnswer, createTime: Date.now() - 350 })}>
+                <Btn tone="primary" onClick={() => triggerTestEvent('chat', { ...pick(), comment: sampleAnswer, createTime: Date.now() - 350 })}>
                   🎯 Gõ đúng: "{sampleAnswer}"
                 </Btn>
               )}
-              <Btn tone="ghost" onClick={() => emitTest('chat', { ...pick(), comment: lbl1, createTime: Date.now() - 400 })}>
+              <Btn tone="ghost" onClick={() => triggerTestEvent('chat', { ...pick(), comment: lbl1, createTime: Date.now() - 400 })}>
                 🔵 Bình luận chọn [{lbl1}]
               </Btn>
-              <Btn tone="ghost" onClick={() => emitTest('chat', { ...pick(), comment: lbl2, createTime: Date.now() - 400 })}>
+              <Btn tone="ghost" onClick={() => triggerTestEvent('chat', { ...pick(), comment: lbl2, createTime: Date.now() - 400 })}>
                 🟠 Bình luận chọn [{lbl2}]
               </Btn>
-              <Btn tone="ghost" onClick={() => emitTest('chat', { ...pick(), comment: 'miền Bắc' })}>
-                🚩 Chọn Miền Bắc
-              </Btn>
-              <Btn tone="ghost" onClick={() => emitTest('chat', { ...pick(), comment: 'câu này dễ nhầm thật thầy ơi' })}>
+              <Btn tone="ghost" onClick={() => triggerTestEvent('chat', { ...pick(), comment: 'câu này dễ nhầm thật thầy ơi' })}>
                 💬 Comment khen hay
               </Btn>
-              <Btn tone="ghost" onClick={() => emitTest('chat', { ...pick(), comment: 'khó quá gợi ý đi ạ' })}>
+              <Btn tone="ghost" onClick={() => triggerTestEvent('chat', { ...pick(), comment: 'khó quá gợi ý đi ạ' })}>
                 🤔 Xin gợi ý
               </Btn>
               <Btn
                 tone="ghost"
-                onClick={() => emitTest('gift', { ...pick(), giftName: 'Hoa hồng', giftId: 5655, diamondCount: 1, repeatCount: 5 })}
+                onClick={() => triggerTestEvent('gift', { ...pick(), giftName: 'Hoa hồng', giftId: 5655, diamondCount: 1, repeatCount: 5 })}
               >
                 🌹 5 Hoa hồng
               </Btn>
               <Btn
                 tone="ghost"
-                onClick={() => emitTest('gift', { ...pick(), giftName: 'Pháo hoa vinh quy', giftId: 6369, diamondCount: 299, repeatCount: 1 })}
+                onClick={() => triggerTestEvent('gift', { ...pick(), giftName: 'Pháo hoa vinh quy', giftId: 6369, diamondCount: 299, repeatCount: 1 })}
               >
                 🎆 Quà lớn (Pháo hoa)
               </Btn>
-              <Btn tone="ghost" onClick={() => emitTest('follow', pick())}>
+              <Btn tone="ghost" onClick={() => triggerTestEvent('follow', pick())}>
                 ➕ Follow
               </Btn>
-              <Btn tone="ghost" onClick={() => emitTest('like', { ...pick(), likeCount: 200 })}>
-                ❤️ +200 tim (Cứu trợ gợi ý)
+              <Btn tone="ghost" onClick={() => triggerTestEvent('like', { ...pick(), likeCount: 200 })}>
+                ❤️ +200 tim
               </Btn>
             </div>
-            <p className="mt-2 text-xs text-slate-500">Sự kiện giả đi tới mọi trang đang mở, kể cả stage trong LIVE Studio.</p>
+            {simWarning && (
+              <div
+                className={`mt-2.5 rounded-lg border px-3 py-2 text-xs font-medium leading-relaxed ${
+                  status?.isConnected
+                    ? 'border-rose-500/60 bg-rose-950/70 text-rose-200'
+                    : 'border-amber-500/50 bg-amber-950/50 text-amber-200'
+                }`}
+              >
+                {simWarning}
+              </div>
+            )}
+            <p className="mt-2 text-xs text-slate-500">
+              Sự kiện giả đi tới mọi trang đang mở (kể cả Stage trong LIVE Studio) — chỉ dùng để kiểm tra kỹ thuật khi chưa phát LIVE.
+            </p>
           </Card>
 
           {extra}

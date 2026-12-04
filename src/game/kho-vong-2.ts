@@ -2192,10 +2192,10 @@ export const VONG_2_DAU_VAN: ChinhTaQuestion[] = [
     "id": "v2-244",
     "round": 2,
     "categoryTag": "Vần ăt / ăc",
-    "optionCorrect": "Đặt cược",
-    "optionWrong": "Đặc cược",
-    "contextHint": "Trong đời sống, không ai nên mạo hiểm ... tương lai vào sự may rủi.",
-    "explanation": "«Đặt» (đặt để) viết vần «-ăt»; còn «đặc biệt», «đặc sản» viết vần «-ăc»."
+    "optionCorrect": "Đắt giá",
+    "optionWrong": "Đắc giá",
+    "contextHint": "Trải nghiệm thực tế luôn mang lại những bài học vô cùng ...",
+    "explanation": "«Đắt giá» (giá trị cao) viết vần «-ăt»; còn «đắc ý», «đắc lực» viết vần «-ăc»."
   },
   {
     "id": "v2-245",

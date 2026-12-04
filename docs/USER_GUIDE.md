@@ -1,5 +1,5 @@
 # 📖 CẨM NANG HƯỚNG DẪN SỬ DỤNG VUA CHÍNH TẢ TOÀN TẬP (A–Z)
-## Vua Chính Tả — Đấu Trường Tiếng Việt 1/2 & A/B (`LIVE-CHINHTA-TIKTOK` v1.0.0) — Bilingual User Guide (Tiếng Việt & English)
+## Vua Chính Tả — Đấu Trường Tiếng Việt 1/2 & A/B (`LIVE-CHINHTA-TIKTOK` v1.0.1) — Bilingual User Guide (Tiếng Việt & English)
 
 <div align="center">
   <img src="./media/vuachinhta_brand_banner.png" alt="Vua Chính Tả Brand Banner" width="100%" />
@@ -13,7 +13,7 @@
 
 > **Tác giả / Author:** **Duong Birken** — [https://duongbirken.deta.vn](https://duongbirken.deta.vn)  
 > **Trang sản phẩm chính thức / Official Product Repository:** [https://github.com/duongbirken2510/LIVE-CHINHTA-TIKTOK](https://github.com/duongbirken2510/LIVE-CHINHTA-TIKTOK)  
-> **Tải bộ cài đặt / Download Installers:** [GitHub Releases v1.0.0](https://github.com/duongbirken2510/LIVE-CHINHTA-TIKTOK/releases/latest) · [`../DOWNLOAD_APP.md`](../DOWNLOAD_APP.md)  
+> **Tải bộ cài đặt / Download Installers:** [GitHub Releases v1.0.1](https://github.com/duongbirken2510/LIVE-CHINHTA-TIKTOK/releases/latest) · [`../DOWNLOAD_APP.md`](../DOWNLOAD_APP.md)  
 > **Hồ sơ Giới thiệu Sản phẩm & Công nghệ (10 Chương):** [`../info/Introduce_VuaChinhTa.md`](../info/Introduce_VuaChinhTa.md)  
 > **Video Demo Phiên LIVE Thực Tế (`1080 × 1920`):** [`../Record_2026-vua-chinh-ta.mp4`](../Record_2026-vua-chinh-ta.mp4)  
 > **Cổng vận hành mặc định / Default Ports:** Admin `http://localhost:4016` · TikTok LIVE Studio Stage `http://lvh.me:4016/?view=stage`
@@ -54,7 +54,7 @@
 ## 1. Bước 1: Tải & Cài đặt nhanh 1-Click trên Windows, macOS và Linux
 
 ### 💻 A. Trên máy tính Windows 10 / 11 (64-bit) — Bộ cài `.EXE` 1-Click hoặc `.BAT`
-1. Tải bộ cài đặt chính thức: **[`Vua-Chinh-Ta-Setup-v1.0.exe`](https://github.com/duongbirken2510/LIVE-CHINHTA-TIKTOK/releases/latest)** (hoặc mở trực tiếp trong thư mục `release/Vua-Chinh-Ta-Setup-v1.0.exe`).
+1. Tải bộ cài đặt chính thức: **[`Vua-Chinh-Ta-Setup-v1.0.1.exe`](https://github.com/duongbirken2510/LIVE-CHINHTA-TIKTOK/releases/latest)** (hoặc mở trực tiếp trong thư mục `release/Vua-Chinh-Ta-Setup-v1.0.1.exe`).
 2. Nhấp đúp vào file vừa tải về. Nếu Windows hiện bảng xanh *Windows protected your PC (SmartScreen)*:
    - Bấm vào chữ **More info** (*Thông tin thêm*).
    - Bấm nút **Run anyway** (*Vẫn chạy*).
@@ -153,21 +153,35 @@ npm run dev
 
 ---
 
-## 6. Bước 6: Mẹo tối ưu tương tác Follow tự động & Xử lý sự cố thường gặp
+## 6. Bước 6: Mẹo tối ưu tương tác Follow tự động & 5 Quy Tắc Vàng Giữ Kênh Xanh Sạch
 
-- **Hệ thống 4 điểm chạm kêu gọi Follow tự động:**
-  1. Khi khán giả bấm Follow trên LIVE: MC đọc tên cảm ơn trực tiếp và mời cả phòng bấm Follow (cooldown `12s`).
-  2. Khi phòng im ắng: Cứ mỗi `~35–40 giây` MC tự động nhắc nhẹ khán giả mới vào bấm Follow để lưu điểm Bảng Vàng Tuần.
-  3. Khi chuyển vòng (`round_board`) và lễ đăng quang (`podium`): MC kêu gọi bấm Follow trước khi bước vào vòng mới / ván mới.
-  4. Nút bấm 1 chạm trên Admin: Bấm **`➕ MC kêu gọi Follow ngay`** bất cứ lúc nào phòng đông mắt xem.
+- **Hệ thống 4 điểm chạm tương tác tự nhiên (chuẩn chống spam ASR):**
+  1. Khi khán giả bấm Follow trên LIVE: MC đọc tên cảm ơn trực tiếp (cooldown `12s`).
+  2. Khi phòng im ắng lâu (`>= 35 giây`): MC đọc mẹo làm bài xen kẽ lời mời đồng hành cùng kênh.
+  3. Khi chuyển vòng (`round_board`) và lễ đăng quang (`podium`): MC kêu gọi bấm Follow lưu danh Bảng Vàng Tuần.
+  4. Nút bấm 1 chạm trên Admin: Bấm **`➕ MC kêu gọi Follow ngay`** khi phòng đang đông mắt xem.
 - **Mở khóa âm thanh trình duyệt:** Nếu trình duyệt chặn tự phát tiếng, bấm 1 lần vào nút vàng **`🔊 Chạm 1 lần để bật âm thanh đấu trường`** trên màn hình Stage.
+
+### 🛡️ Cẩm Nang 5 Quy Tắc Vàng Phòng Tránh Lỗi "Tính Toàn Vẹn & Tính Xác Thực" (`integrity-authenticity-on-tiktok`)
+
+1. **Chọn đúng Danh mục / Thẻ chủ đề LIVE khớp với màn hình:**
+   - Chọn danh mục **Giáo dục / Học tập (*Education*)**, **Trò chuyện (*Chatting*)**, hoặc **Đố vui / Giải đố chữ (*Trivia / Word*)** ở khung hình **Dọc (`Portrait`)**.
+   - **Tuyệt đối KHÔNG gắn thẻ tên các tựa game hành động lệch nội dung** (như *Subway Surfers*, *Free Fire*, *Liên Quân*, *PUBG*) vì AI thị giác của TikTok đối chiếu hình ảnh màn hình với thẻ game.
+2. **Bật khung Camera thật nhỏ ở góc dưới + Tương tác mic thật (Chống lỗi "Nội dung không nguyên bản / Quay sẵn"):**
+   - Đặt một khung Camera nhỏ ở góc dưới màn hình (quay khuôn mặt chủ kênh hoặc bàn làm việc) và thỉnh thoảng giao lưu bằng giọng thật qua micro để TikTok xác nhận phiên phát sóng trực tiếp có người thật dẫn dắt.
+3. **Bật công tắc "Nội dung do AI tạo (`AI-generated content`)" khi dùng MC AI dẫn tự động:**
+   - Trên sân khấu đã gắn sẵn nhãn minh bạch **`🎙️ MC AI`**. Nếu bạn dùng giọng đọc Học Giả MC AI dẫn chương trình liên tục mà ít lên hình trực tiếp, hãy bật thêm nhãn **Nội dung do AI tạo (`AI-generated content`)** trong phần Cài đặt trước khi bấm Phát LIVE trên TikTok.
+4. **Chỉ dùng nút Giả lập / Test trước khi lên sóng (Không tạo tương tác giả khi đang LIVE):**
+   - Các nút `Giả lập 1 chạm` và `Giả lập đám đông` luôn để mở để bạn test nhanh giao diện và âm thanh (sẽ hiện thông báo nhắc an toàn khi bấm). Khi đã phát LIVE thật trên TikTok, tuyệt đối không bấm nút giả lập và không dùng dịch vụ buff mắt/tim ảo bên thứ ba.
+5. **Không chèn SĐT / Zalo / Mã QR lên màn hình OBS & Không hứa thưởng tiền mặt/thẻ cào:**
+   - Giữ màn hình sân khấu sạch 100% (hệ thống đã tự động lọc và che SĐT 10 số, tên miền lừa đảo và tên web cờ bạc trong tên hiển thị của khán giả qua `sanitizeViewerNickname`).
 
 ---
 
 # 🇬🇧 PART B — ENGLISH USER GUIDE (STEP-BY-STEP)
 
 ## Step 1: Installation on Windows, macOS, and Linux (Port 4016)
-- **Windows 10/11 (64-bit):** Download and run [`release/Vua-Chinh-Ta-Setup-v1.0.exe`](https://github.com/duongbirken2510/LIVE-CHINHTA-TIKTOK/releases/latest) (or run `Vua-Chinh-Ta.exe` / `BAT-LIVE.bat`). If Windows SmartScreen appears, click **More info** ➔ **Run anyway**.
+- **Windows 10/11 (64-bit):** Download and run [`Vua-Chinh-Ta-Setup-v1.0.1.exe`](https://github.com/duongbirken2510/LIVE-CHINHTA-TIKTOK/releases/latest) (or run `Vua-Chinh-Ta.exe` / `BAT-LIVE.bat`). If Windows SmartScreen appears, click **More info** ➔ **Run anyway**.
 - **macOS & Linux:** Run `npm install && npm run dev` (requires Node.js `v20+`).
 - **Graceful Shutdown:** Click the red **`🔌 Tắt Live & Giải phóng Port 4016`** button on the Admin Dashboard or run `TAT-LIVE.bat`.
 

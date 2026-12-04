@@ -1,4 +1,4 @@
-# 👑 Vua Chính Tả — Đấu Trường Tiếng Việt 1/2 & A/B (`LIVE-CHINHTA-TIKTOK` v1.0.0)
+# 👑 Vua Chính Tả — Đấu Trường Tiếng Việt 1/2 & A/B (`LIVE-CHINHTA-TIKTOK` v1.0.1)
 
 <div align="center">
   <img src="./docs/media/vuachinhta_brand_banner.png" alt="Vua Chính Tả Brand Banner" width="100%" />
@@ -13,7 +13,7 @@
 > **Game Show Đấu Trường Chính Tả & Từ Vựng Tiếng Việt Siêu Tốc 1 Chạm (`Vòng 1 & 3 Gõ 1/2 · Vòng 2 & 4 Gõ A/B — Luật Bút Sa Gà Chết`), Kho 1.550 Câu Hỏi Độc Nhất, Mở Đáp Án Siêu Tốc `4 Giây` & Phân Tích Từ Thuần Việt – Hán Việt `×2` Tự Động 100% Cho TikTok LIVE (`1080 × 1920`)**  
 > **Tác giả / Author:** **Duong Birken** — [https://duongbirken.deta.vn](https://duongbirken.deta.vn)  
 > **Kho mã nguồn chính thức / Official GitHub Repository:** [https://github.com/duongbirken2510/LIVE-CHINHTA-TIKTOK](https://github.com/duongbirken2510/LIVE-CHINHTA-TIKTOK)  
-> **Bộ cài đặt Windows 1-Click (`.EXE`):** [`release/Vua-Chinh-Ta-Setup-v1.0.exe`](./release/Vua-Chinh-Ta-Setup-v1.0.exe) · [`DOWNLOAD_APP.md`](./DOWNLOAD_APP.md)  
+> **Bộ cài đặt Windows 1-Click (`.EXE`):** [`Vua-Chinh-Ta-Setup-v1.0.1.exe`](https://github.com/duongbirken2510/LIVE-CHINHTA-TIKTOK/releases/latest) · [`DOWNLOAD_APP.md`](./DOWNLOAD_APP.md)  
 > **Video Demo Phòng LIVE Thực Tế (`1080 × 1920` · Có Âm Thanh):** [`Record_2026-vua-chinh-ta.mp4`](./Record_2026-vua-chinh-ta.mp4)
 
 ---
@@ -39,7 +39,7 @@
 
 | Tài liệu | Đường dẫn | Nội dung chính |
 | :--- | :--- | :--- |
-| 💿 **Tải Bộ Cài Đặt Windows 1-Click (`.EXE`)** | [**`DOWNLOAD_APP.md`**](./DOWNLOAD_APP.md) | Hướng dẫn cài đặt `Vua-Chinh-Ta-Setup-v1.0.exe` (tích hợp sẵn Node.js Runtime độc lập, tự tạo biểu tượng Desktop) và `Vua-Chinh-Ta.exe`. |
+| 💿 **Tải Bộ Cài Đặt Windows 1-Click (`.EXE`)** | [**`DOWNLOAD_APP.md`**](./DOWNLOAD_APP.md) | Hướng dẫn cài đặt `Vua-Chinh-Ta-Setup-v1.0.1.exe` (tích hợp sẵn Node.js Runtime độc lập, tự tạo biểu tượng Desktop) và `Vua-Chinh-Ta.exe`. |
 | 👑 **Hồ Sơ Giới Thiệu Sản Phẩm & Công Nghệ (10 Chương)** | [**`info/Introduce_VuaChinhTa.md`**](./info/Introduce_VuaChinhTa.md) | Định nghĩa sản phẩm, cơ chế `1/2` & `A/B` theo vòng, luật Bút Sa Gà Chết (`lockedChoices`), miễn trừ 5s trễ OBS, mở đáp án siêu tốc `4s`, đồng bộ giọng MC `Voice-Sync Hold`, video thực tế và kiến trúc kỹ thuật. |
 | 📖 **Cẩm Nang Hướng Dẫn Sử Dụng Toàn Tập (A–Z · VI/EN)** | [**`docs/USER_GUIDE.md`**](./docs/USER_GUIDE.md) | Hướng dẫn song ngữ VI/EN từ A–Z kèm video `Record_2026-vua-chinh-ta.mp4` & ảnh chụp màn hình thực tế: cài đặt `.exe` / `.bat`, nhúng Browser Source `1080 × 1920` vào TikTok LIVE Studio, chỉnh thời gian 4 vòng và bàn trộn âm thanh 3 kênh. |
 | 🎬 **Video Bản Ghi Phòng LIVE Thực Tế (`.MP4`)** | [**`Record_2026-vua-chinh-ta.mp4`**](./Record_2026-vua-chinh-ta.mp4) | Video quay trực tiếp phiên LIVE thực tế (`1080 × 1920`, `35 giây`, đầy đủ giọng đọc Học Giả MC AI & khán giả TikTok bình luận đua Top). |

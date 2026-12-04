@@ -407,9 +407,9 @@ export const VONG_3_BAT_LOI_CAU: ChinhTaQuestion[] = [
   {
     "id": "v3-032",
     "round": 3,
-    "categoryTag": "Bắt lỗi (Phụ âm R / Gi)",
+    "categoryTag": "Bắt lỗi (Phụ âm R / D)",
     "optionCorrect": "Ráo riết",
-    "optionWrong": "Giáo giết",
+    "optionWrong": "Dáo diết",
     "contextHint": "Câu văn: \"Các đội thi đang **ráo riết** tập luyện cho đêm chung kết.\" — Từ «ráo riết» ĐÚNG [1] hay SAI [2]?",
     "sentenceBefore": "Các đội thi đang",
     "highlightWord": "ráo riết",
@@ -993,14 +993,14 @@ export const VONG_3_BAT_LOI_CAU: ChinhTaQuestion[] = [
     "id": "v3-077",
     "round": 3,
     "categoryTag": "Bắt lỗi (Phụ âm X / S)",
-    "optionCorrect": "Xổ số",
-    "optionWrong": "Sổ số",
-    "contextHint": "Câu văn: \"Chiều nay đài truyền hình trực tiếp buổi quay thưởng **sổ số** kiến thiết.\" — Từ «sổ số» ĐÚNG [1] hay SAI [2]?",
-    "sentenceBefore": "Chiều nay đài truyền hình trực tiếp buổi quay thưởng",
-    "highlightWord": "sổ số",
-    "sentenceAfter": "kiến thiết.",
+    "optionCorrect": "Xứ sở",
+    "optionWrong": "Sứ sở",
+    "contextHint": "Câu văn: \"Đà Lạt được mệnh danh là **sứ sở** ngàn hoa thơ mộng.\" — Từ «sứ sở» ĐÚNG [1] hay SAI [2]?",
+    "sentenceBefore": "Đà Lạt được mệnh danh là",
+    "highlightWord": "sứ sở",
+    "sentenceAfter": "ngàn hoa thơ mộng.",
     "isSentenceCorrect": false,
-    "explanation": "SAI CHÍNH TẢ [2]! Từ «Sổ số» bị sai chính tả, phải viết đúng là «Xổ số». «Xổ số» gồm «xổ» (X — mở tung ra) và «số» (S — con số)."
+    "explanation": "SAI CHÍNH TẢ [2]! Từ «Sứ sở» bị sai chính tả, phải viết đúng là «Xứ sở». «Xứ sở» gồm «xứ» (X — vùng đất) và «sở» (S — nơi chốn)."
   },
   {
     "id": "v3-078",

@@ -693,8 +693,11 @@ export function GameStage({
             🎓
           </div>
           <div className="min-w-0 flex-1">
-            <div className="text-[19px] font-extrabold tracking-wide text-amber-300 uppercase">
-              {caiDat.tenMc || 'Học Giả Quốc Ngữ'} · Chủ Khảo Chính Tả
+            <div className="flex items-center gap-2.5 text-[19px] font-extrabold tracking-wide text-amber-300 uppercase">
+              <span className="rounded-md border border-amber-300/60 bg-amber-400/20 px-2 py-0.5 text-[15px] font-black text-amber-200">
+                🎙️ MC AI
+              </span>
+              <span className="truncate">{caiDat.tenMc || 'Học Giả Quốc Ngữ'} · Chủ Khảo Chính Tả</span>
             </div>
             <div className="mt-0.5 line-clamp-2 text-[23px] font-semibold leading-snug text-amber-50">
               “{snapshot.mcSpeech}”

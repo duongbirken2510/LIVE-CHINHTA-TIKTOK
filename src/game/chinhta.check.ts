@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { containsBanned, sanitizeViewerNickname } from '../live/bannedWords';
 import { ChinhTaEngine } from './chinhta';
 import { isSameVietnamese, parsePlayerChoice } from './compare';
 import {
@@ -10,6 +11,14 @@ import {
 } from './du-lieu';
 
 console.log('🧪 Kiểm thử Vua Chính Tả — Đấu Trường Tiếng Việt 1 vs 2 (LIVE-CHINHTA-TIKTOK)...');
+
+// 0. Kiểm thử lá chắn chống spam OCR Nickname & từ cấm chính sách TikTok LIVE
+assert.equal(containsBanned('kubet88 tặng thưởng'), true, 'Phải chặn tên thương hiệu cờ bạc biến thể số kubet88');
+assert.equal(containsBanned('vào zalo.me/123'), true, 'Phải chặn link điều hướng ngoài nền tảng');
+assert.equal(sanitizeViewerNickname('Kubet88 VIP', 'Sĩ tử'), 'Sĩ tử', 'Nickname chứa web cờ bạc phải chuyển về tên an toàn');
+assert.equal(sanitizeViewerNickname('Minh 0912345678', 'Sĩ tử'), 'Minh ***', 'Nickname chứa SĐT 10 số phải tự động che ***');
+assert.equal(sanitizeViewerNickname('Shop abc.vn', 'Sĩ tử'), 'Shop ***', 'Nickname chứa tên miền phải tự động che ***');
+assert.equal(sanitizeViewerNickname('Nguyễn Minh Anh', 'Sĩ tử'), 'Nguyễn Minh Anh', 'Nickname người thật bình thường phải giữ nguyên');
 
 // 1. Kiểm thử chuẩn hóa dấu tiếng Việt & bộ nhận diện lựa chọn 1 / 2
 assert.equal(isSameVietnamese('Thanh Hoà', 'thanh hòa'), true, 'Phải khớp kiểu bỏ dấu oà và òa');

@@ -265,9 +265,9 @@ export const VONG_1_PHU_AM: ChinhTaQuestion[] = [
   {
     "id": "v1-030",
     "round": 1,
-    "categoryTag": "Phụ âm R / Gi",
+    "categoryTag": "Phụ âm R / D",
     "optionCorrect": "Ráo riết",
-    "optionWrong": "Giáo giết",
+    "optionWrong": "Dáo diết",
     "contextHint": "Các đội thi đang ... tập luyện cho đêm chung kết.",
     "explanation": "«Ráo riết» là từ láy phụ âm R chỉ sự khẩn trương, gấp rút cao độ."
   },
@@ -671,10 +671,10 @@ export const VONG_1_PHU_AM: ChinhTaQuestion[] = [
     "id": "v1-075",
     "round": 1,
     "categoryTag": "Phụ âm X / S",
-    "optionCorrect": "Xổ số",
-    "optionWrong": "Sổ số",
-    "contextHint": "Chiều nay đài truyền hình trực tiếp buổi quay thưởng ... kiến thiết.",
-    "explanation": "«Xổ số» gồm «xổ» (X — mở tung ra) và «số» (S — con số)."
+    "optionCorrect": "Xứ sở",
+    "optionWrong": "Sứ sở",
+    "contextHint": "Đà Lạt được mệnh danh là ... ngàn hoa thơ mộng.",
+    "explanation": "«Xứ sở» gồm «xứ» (X — vùng đất) và «sở» (S — nơi chốn, quê hương)."
   },
   {
     "id": "v1-076",

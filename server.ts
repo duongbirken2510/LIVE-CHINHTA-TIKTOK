@@ -16,6 +16,15 @@ import type { Readable, Writable } from 'stream';
 import { fileURLToPath } from 'url';
 import { TikTokLiveConnection, WebcastEvent, ControlEvent } from 'tiktok-live-connector';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
+import {
+  extractTikTokAvatarUrl,
+  extractTikTokGiftMeta,
+  extractTikTokLikeCounts,
+  extractTikTokNickname,
+  extractTikTokUserId,
+  extractTikTokViewerCount,
+  isAllowedTikTokAvatarHost,
+} from './src/live/tiktokUserExtractor.ts';
 
 dotenv.config();
 
@@ -192,9 +201,44 @@ app.get('/api/tiktok/events', (req, res) => {
 
 app.get('/api/tiktok/status', (_req, res) => res.json({ success: true, data: liveStats }));
 
-const userOf = (data: any) => data?.user?.displayId || data?.user?.uniqueId || data?.uniqueId || 'nguoi-xem';
-const nickOf = (data: any) => data?.user?.nickname || data?.nickname || data?.uniqueId || 'Bạn';
-const avatarOf = (data: any) => data?.user?.avatarThumb?.urlList?.[0] || '';
+const avatarCache = new Map<string, { buf: Buffer; mime: string; ts: number }>();
+app.get('/api/avatar-proxy', async (req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+  const rawUrl = String(req.query.url || '').trim();
+  if (!isAllowedTikTokAvatarHost(rawUrl)) return res.status(204).end();
+  const hit = avatarCache.get(rawUrl);
+  if (hit && Date.now() - hit.ts < 30 * 60_000) {
+    res.setHeader('Content-Type', hit.mime);
+    res.setHeader('Cache-Control', 'public, max-age=1800');
+    return res.send(hit.buf);
+  }
+  try {
+    const upstream = await fetch(rawUrl, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36',
+        Accept: 'image/webp,image/avif,image/apng,image/*,*/*;q=0.8',
+        Referer: 'https://www.tiktok.com/',
+      },
+      signal: AbortSignal.timeout(3500),
+    });
+    if (!upstream.ok) return res.status(204).end();
+    const mime = upstream.headers.get('Content-Type') || 'image/jpeg';
+    if (!mime.startsWith('image/')) return res.status(204).end();
+    const buf = Buffer.from(await upstream.arrayBuffer());
+    avatarCache.set(rawUrl, { buf, mime, ts: Date.now() });
+    if (avatarCache.size > 220) avatarCache.delete(avatarCache.keys().next().value!);
+    res.setHeader('Content-Type', mime);
+    res.setHeader('Cache-Control', 'public, max-age=1800');
+    return res.send(buf);
+  } catch {
+    return res.status(204).end();
+  }
+});
+
+const userOf = (data: any) => extractTikTokUserId(data);
+const nickOf = (data: any) => extractTikTokNickname(data, 'Bạn');
+const avatarOf = (data: any) => extractTikTokAvatarUrl(data, true);
 
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let reconnectTries = 0;
@@ -283,21 +327,19 @@ async function connectTikTok(cleanUser: string) {
   const streakCounts = new Map<string, number>();
   conn.on(WebcastEvent.GIFT, (data: any) => {
     const username = userOf(data);
-    const giftId = data?.giftId || 0;
-    const key = `${username}_${giftId}`;
-    const total = data?.repeatCount || 1;
-    const delta = total - (streakCounts.get(key) || 0);
-    const isStreakable = (data?.gift?.type ?? data?.giftDetails?.giftType ?? data?.giftType) === 1;
-    if (isStreakable && !data?.repeatEnd) streakCounts.set(key, total);
+    const meta = extractTikTokGiftMeta(data);
+    const key = `${username}_${meta.giftId}`;
+    const delta = meta.repeatCount - (streakCounts.get(key) || 0);
+    if (meta.isStreakable && !meta.repeatEnd) streakCounts.set(key, meta.repeatCount);
     else streakCounts.delete(key);
     if (delta <= 0) return;
 
     broadcast('gift', {
       username,
       nickname: nickOf(data),
-      giftName: data?.gift?.name || data?.giftDetails?.giftName || data?.giftName || 'Quà',
-      giftId,
-      diamondCount: data?.gift?.diamondCount || data?.diamondCount || data?.giftDetails?.diamondCount || 1,
+      giftName: meta.giftName,
+      giftId: meta.giftId,
+      diamondCount: meta.diamondCount,
       repeatCount: delta,
       avatar: avatarOf(data),
       timestamp: Date.now(),
@@ -314,17 +356,19 @@ async function connectTikTok(cleanUser: string) {
     broadcast('share', { username: userOf(data), nickname: nickOf(data), avatar: avatarOf(data), timestamp: Date.now() });
   });
   conn.on(WebcastEvent.ROOM_USER, (data: any) => {
-    if (typeof data?.viewerCount === 'number') {
-      liveStats.viewerCount = data.viewerCount;
-      broadcast('roomUser', { viewerCount: data.viewerCount });
+    const viewerCount = extractTikTokViewerCount(data);
+    if (viewerCount !== null) {
+      liveStats.viewerCount = viewerCount;
+      broadcast('roomUser', { viewerCount });
     }
   });
   conn.on(WebcastEvent.LIKE, (data: any) => {
-    if (typeof data?.totalLikeCount === 'number') liveStats.totalLikes = data.totalLikeCount;
+    const { likeCount, totalLikes } = extractTikTokLikeCounts(data, liveStats.totalLikes);
+    liveStats.totalLikes = totalLikes;
     broadcast('like', {
       username: userOf(data),
       nickname: nickOf(data),
-      likeCount: data?.likeCount || 1,
+      likeCount,
       totalLikes: liveStats.totalLikes,
     });
   });

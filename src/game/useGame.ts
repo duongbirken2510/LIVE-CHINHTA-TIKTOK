@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { containsBanned, maskBanned } from '../live/bannedWords';
+import { containsBanned, sanitizeViewerNickname } from '../live/bannedWords';
 import { IS_STAGE, MUTE, STAGE_ID } from '../live/page';
 import type { AudioConfig, CaiDat, LiveStatus } from '../live/types';
 import { useLiveEvents } from '../live/useLiveEvents';
@@ -59,11 +59,10 @@ const STREAK_BONUS_PRAISES: Array<(name: string, pts: number) => string> = [
 const buildIdleLines = (channelName: string, choiceLabels: ['1', '2'] | ['A', 'B'] = ['1', '2']) => {
   const [lbl1, lbl2] = choiceLabels;
   return [
-    `Các sĩ tử chỉ cần gõ ${lbl1} hoặc ${lbl2} ngay dưới bình luận nhé! Nhớ kỹ luật bút sa gà chết, hệ thống chỉ tính lựa chọn đầu tiên thôi!`,
-    `Quý sĩ tử mới vào phòng nhớ bấm nút Follow kênh ${channelName} ở góc trên bên trái màn hình để lưu điểm Bảng Vàng Tuần và thử tài chính tả mỗi ngày nhé!`,
-    `Thanh kéo co đang nhảy liên tục! Phe ${lbl1} hay phe ${lbl2} sẽ chiến thắng ở câu này đây?`,
-    `Gõ Bắc, Trung hoặc Nam vào bình luận để đầu quân cho đội quê hương ba miền, và đừng quên bấm Follow ${channelName} nhé!`,
-    'Cả phòng cùng thả đủ hai trăm tim miễn phí là hệ thống tự động mở gợi ý ngữ nghĩa cứu trợ ngay!',
+    `Các sĩ tử hãy đọc kỹ câu gợi ý trong khung cuốn thư vàng rồi bình luận ${lbl1} hoặc ${lbl2} nhé! Luật bút sa gà chết chỉ tính lựa chọn đầu tiên thôi!`,
+    `Mẹo nhỏ cho các sĩ tử: Hãy chú ý phân biệt nghĩa gốc của từng tiếng trước khi chốt phương án ${lbl1} hay ${lbl2} để giữ chuỗi ba câu liên tiếp nhận thưởng một trăm điểm nhé!`,
+    `Đấu trường đang rất kịch tính! Phương án ${lbl1} hay phương án ${lbl2} mới là cách viết chuẩn xác trong từ điển Tiếng Việt ở câu này đây?`,
+    `Quý sĩ tử yêu chữ Việt nhớ ghé thăm và đồng hành cùng ${channelName} để rèn phản xạ chính tả và từ vựng mỗi ngày nhé!`,
   ];
 };
 
@@ -273,8 +272,8 @@ export function useGame() {
           lastCountdownSecRef.current = snap.secondsLeft;
           sfx.play('tick');
         }
-        // MC khuấy động tự nhiên & kêu gọi Follow xen kẽ khi phòng im ắng lâu
-        if (snap.secondsLeft >= 7 && voice.quietForMs(now) > 15_000 && now - lastIdleAtRef.current > 17_000) {
+        // MC gợi mở kiến thức tự nhiên khi phòng im ắng lâu (chu kỳ >= 35s chuẩn chống spam ASR)
+        if (snap.secondsLeft >= 8 && voice.quietForMs(now) > 25_000 && now - lastIdleAtRef.current > 35_000) {
           lastIdleAtRef.current = now;
           const lines = buildIdleLines(caiDatRef.current.channelName, snap.puzzle.choiceLabels);
           const line = lines[idleIdxRef.current % lines.length];
@@ -312,7 +311,7 @@ export function useGame() {
     onChat: (ev) => {
       if (!isOwnerRef.current) return;
       if (containsBanned(ev.comment)) return;
-      const safeNick = maskBanned(ev.nickname || ev.username || 'Sĩ tử');
+      const safeNick = sanitizeViewerNickname(ev.nickname || ev.username, 'Sĩ tử');
       const res = engineRef.current!.submitChat({ ...ev, nickname: safeNick });
       const spName = speakableName(safeNick);
       const curSnap = engineRef.current!.getSnapshot();
@@ -381,7 +380,7 @@ export function useGame() {
     },
     onGift: (ev) => {
       if (!isOwnerRef.current) return;
-      const safeNick = maskBanned(ev.nickname || 'Quý nhân');
+      const safeNick = sanitizeViewerNickname(ev.nickname, 'Quý nhân');
       const item = engineRef.current!.addGift({ ...ev, nickname: safeNick });
       sfx.play(item.big ? 'fanfare' : 'boost');
       const spName = speakableName(safeNick);
@@ -403,7 +402,7 @@ export function useGame() {
       if (curSnap.phase !== 'playing' || curSnap.secondsLeft < 6) return;
       if (now - lastGreetAtRef.current < 15_000 || voice.quietForMs(now) < 6_500) return;
       lastGreetAtRef.current = now;
-      const spName = speakableName(maskBanned(ev.nickname || ev.username));
+      const spName = speakableName(sanitizeViewerNickname(ev.nickname || ev.username, 'bạn'));
       const [lbl1, lbl2] = curSnap.puzzle.choiceLabels;
       voice.say(`Chào mừng ${spName} ghé thăm ${caiDatRef.current.channelName}! Gõ ${lbl1} hoặc ${lbl2} để thử tài chính tả nhé!`);
     },
@@ -413,9 +412,9 @@ export function useGame() {
       const curSnap = engineRef.current!.getSnapshot();
       if (curSnap.secondsLeft < 6 || now - lastFollowAtRef.current < 12_000 || voice.busy) return;
       lastFollowAtRef.current = now;
-      const spName = speakableName(maskBanned(ev.nickname || ev.username));
+      const spName = speakableName(sanitizeViewerNickname(ev.nickname || ev.username, 'bạn'));
       voice.say(
-        `Cảm ơn ${spName} vừa bấm theo dõi ${caiDatRef.current.channelName}! Các sĩ tử mới vào phòng cũng bấm Follow ở góc trên màn hình để cùng so tài chữ Việt mỗi ngày nhé!`
+        `Cảm ơn ${spName} vừa bấm theo dõi ${caiDatRef.current.channelName}! Chúc bạn chinh phục ngôi vị cao nhất trên Bảng Vàng hôm nay nhé!`
       );
     },
     onControl: (cmd) => {

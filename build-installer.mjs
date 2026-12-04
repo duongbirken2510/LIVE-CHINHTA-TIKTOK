@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const RELEASE_ROOT = path.join(ROOT_DIR, 'release');
 const STAGE_DIR = path.join(RELEASE_ROOT, 'Vua-Chinh-Ta-Package');
-const SETUP_EXE_PATH = path.join(RELEASE_ROOT, 'Vua-Chinh-Ta-Setup-v1.0.exe');
+const SETUP_EXE_PATH = path.join(RELEASE_ROOT, 'Vua-Chinh-Ta-Setup-v1.0.1.exe');
 
 function findCscExe() {
   const candidates = [

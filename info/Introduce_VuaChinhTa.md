@@ -1,4 +1,4 @@
-# 👑 HỒ SƠ GIỚI THIỆU SẢN PHẨM & CÔNG NGHỆ: VUA CHÍNH TẢ (`LIVE-CHINHTA-TIKTOK` v1.0.0)
+# 👑 HỒ SƠ GIỚI THIỆU SẢN PHẨM & CÔNG NGHỆ: VUA CHÍNH TẢ (`LIVE-CHINHTA-TIKTOK` v1.0.1)
 
 <div align="center">
   <img src="../docs/media/vuachinhta_brand_banner.png" alt="Vua Chính Tả Brand Banner" width="100%" />

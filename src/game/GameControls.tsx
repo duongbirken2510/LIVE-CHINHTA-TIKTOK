@@ -19,10 +19,12 @@ export function GameControls({
   caiDat,
   snapshot,
   sleepEndsAt,
+  isLiveConnected = false,
 }: {
   caiDat: CaiDat;
   snapshot: GameSnapshot;
   sleepEndsAt: number | null;
+  isLiveConnected?: boolean;
 }) {
   const [tieuDe, setTieuDe] = useState(caiDat.tieuDe || GAME.tieuDeMacDinh);
   const [tenMc, setTenMc] = useState(caiDat.tenMc || GAME.tenMcMacDinh);
@@ -33,6 +35,7 @@ export function GameControls({
     GAME.chuanHoaThoiGianMoDapAn(caiDat.thoiGianMoDapAn)
   );
   const [savedNote, setSavedNote] = useState('');
+  const [simWarning, setSimWarning] = useState('');
   const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
@@ -90,6 +93,11 @@ export function GameControls({
    * Giả lập đám đông bình chọn [1] vs [2] (hoặc [A] vs [B] ở câu chẵn) để test hiệu ứng thanh kéo co tỷ lệ nhảy mượt mà
    */
   const simulateCrowd = (count: number, accuracyRatio = 0.65, assignAllRegions = false) => {
+    setSimWarning(
+      isLiveConnected
+        ? '🚨 CẢNH BÁO AN TOÀN KÊNH: Đang kết nối phòng LIVE thật! Tính năng giả lập chỉ dùng để kiểm tra offline — không bấm khi đang phát LIVE thật trên TikTok để tránh lỗi Tính toàn vẹn & xác thực.'
+        : '⚠️ Lưu ý an toàn kênh: Tính năng giả lập đám đông chỉ dùng để kiểm tra giao diện & âm thanh trước khi lên sóng — tuyệt đối không bấm khi đang phát LIVE thật trên TikTok.'
+    );
     const regions = ['miền Bắc', 'miền Trung', 'miền Nam'];
     const isAB = snapshot.puzzle.choiceMode === 'AB' || snapshot.sampleAnswer === 'A' || snapshot.sampleAnswer === 'B';
     const correctChoice: 1 | 2 = snapshot.sampleAnswer === '2' || snapshot.sampleAnswer === 'B' ? 2 : 1;
@@ -317,9 +325,20 @@ export function GameControls({
             onClick={() => simulateCrowd(50, 0.64, true)}
             className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
           >
-            🌊 50 sĩ tử đại chiến 3 miền
+            🌊 50 sĩ tử sôi động
           </button>
         </div>
+        {simWarning && (
+          <div
+            className={`mt-2 rounded-lg border px-3 py-2 text-xs font-medium leading-relaxed ${
+              isLiveConnected
+                ? 'border-rose-500/60 bg-rose-950/70 text-rose-200'
+                : 'border-amber-500/50 bg-amber-950/50 text-amber-200'
+            }`}
+          >
+            {simWarning}
+          </div>
+        )}
       </div>
 
       {/* Hẹn giờ tự chào kết thúc Live */}

@@ -51,7 +51,14 @@ export default function App() {
       onToggleAdminMonitor={toggleAdminMonitor}
       sampleAnswer={snapshot.sampleAnswer}
       preview={<StageFrame maxHeight={720}>{stageElement}</StageFrame>}
-      extra={<GameControls caiDat={caiDat} snapshot={snapshot} sleepEndsAt={sleepEndsAt} />}
+      extra={
+        <GameControls
+          caiDat={caiDat}
+          snapshot={snapshot}
+          sleepEndsAt={sleepEndsAt}
+          isLiveConnected={Boolean(status?.isConnected)}
+        />
+      }
     />
   );
 }
