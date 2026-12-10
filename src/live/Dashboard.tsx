@@ -51,6 +51,8 @@ export function Dashboard({
   const [copied, setCopied] = useState(false);
   const [simWarning, setSimWarning] = useState('');
   const [vieneu, setVieneu] = useState<VieneuStatus>({ state: 'loading', voice: 'Adam bựa', edgeVoice: 'vi-VN-NamMinhNeural', voices: [] });
+  const [versionInfo, setVersionInfo] = useState<{ currentVersion: string; latestVersion: string; hasUpdate: boolean } | null>(null);
+  const [updatingApp, setUpdatingApp] = useState(false);
 
   const triggerTestEvent = (type: string, data: Record<string, unknown>) => {
     setSimWarning(
@@ -79,10 +81,29 @@ export function Dashboard({
         .catch(() => {});
     };
     load();
+    fetch('/api/version')
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.ok) setVersionInfo(d);
+      })
+      .catch(() => {});
     return () => {
       if (timer) clearTimeout(timer);
     };
   }, []);
+
+  const triggerAutoUpdate = async () => {
+    setUpdatingApp(true);
+    setMsg('⏳ Đang tải & xác thực SHA-256 gói cập nhật Hot-Patch OTA...');
+    try {
+      const r = await fetch('/api/system/auto-update', { method: 'POST' }).then((x) => x.json());
+      setMsg(r.ok ? r.message || '✅ Cập nhật thành công! Vui lòng mở lại phần mềm.' : `⚠️ ${r.error || 'Chưa cập nhật được.'}`);
+    } catch (e) {
+      setMsg(`❌ Lỗi cập nhật OTA: ${String(e)}`);
+    } finally {
+      setUpdatingApp(false);
+    }
+  };
 
   const selectedVoiceValue = vieneu.voice
     ? vieneu.voice
@@ -165,18 +186,55 @@ export function Dashboard({
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 p-4 text-slate-100 md:p-6">
+    <div className="min-h-screen bg-slate-950 text-slate-100">
+      {/* HEADER CỐ ĐỊNH: Thương hiệu + Nhóm Zalo Chủ Kênh + Cập nhật OTA */}
+      <header className="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/95 px-4 py-2.5 md:px-6">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-amber-400/45 bg-amber-500/15 text-base">
+              👑
+            </span>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-black tracking-tight text-amber-200">VUA CHÍNH TẢ TIẾNG VIỆT</span>
+                <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-extrabold text-emerald-300">
+                  v{versionInfo?.currentVersion || '1.1.0'} · FREE 0Đ
+                </span>
+              </div>
+              <div className="text-[11px] text-slate-400">Bàn Điều Khiển TikTok LIVE • Port {port}</div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {versionInfo?.hasUpdate && (
+              <button
+                onClick={triggerAutoUpdate}
+                disabled={updatingApp}
+                className="cursor-pointer rounded-lg border border-emerald-400/50 bg-emerald-500/20 px-3 py-1.5 text-xs font-extrabold text-emerald-200 transition hover:bg-emerald-500/30 disabled:opacity-50"
+              >
+                {updatingApp ? '⏳ Đang cập nhật...' : `⬆️ Cập nhật v${versionInfo.latestVersion}`}
+              </button>
+            )}
+            <a
+              href="https://zalo.me/g/gtzkglgazbwa8omcl1xw"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-lg border border-sky-400/50 bg-sky-500/15 px-3 py-1.5 text-xs font-extrabold text-sky-200 transition hover:bg-sky-500/25"
+            >
+              💬 Nhóm Zalo Chủ Kênh
+            </a>
+            <Btn tone="danger" onClick={shutdownServer} disabled={shuttingDown}>
+              {shuttingDown ? 'Đang tắt...' : `🔌 Tắt Live & Giải phóng Port ${port}`}
+            </Btn>
+          </div>
+        </div>
+      </header>
+
+      <div className="p-4 md:p-6">
       <div className="mx-auto grid max-w-6xl gap-6 md:grid-cols-[1fr_auto]">
         <div className="space-y-4">
           {/* CARD 1: Kết nối TikTok LIVE + Giải phóng Port */}
-          <Card
-            title="Kết nối TikTok LIVE (Vua Chính Tả · Port 4016)"
-            right={
-              <Btn tone="danger" onClick={shutdownServer} disabled={shuttingDown}>
-                {shuttingDown ? 'Đang tắt...' : `🔌 Tắt Live & Giải phóng Port ${port}`}
-              </Btn>
-            }
-          >
+          <Card title="Kết nối TikTok LIVE (Vua Chính Tả · Port 4016)">
             <div className="flex flex-wrap gap-2">
               <input
                 className="min-w-0 flex-1 rounded-lg bg-slate-800 px-3 py-2 text-slate-100 ring-1 ring-slate-700 outline-none focus:ring-amber-400"
@@ -507,6 +565,7 @@ export function Dashboard({
           </div>
           <div className="overflow-hidden rounded-2xl ring-1 ring-slate-700 shadow-2xl">{preview}</div>
         </div>
+      </div>
       </div>
     </div>
   );

@@ -9,9 +9,11 @@
  */
 import express from 'express';
 import dotenv from 'dotenv';
+import crypto from 'crypto';
+import os from 'os';
 import path from 'path';
 import fs from 'fs';
-import { spawn, type ChildProcessByStdio } from 'child_process';
+import { spawn, execFileSync, type ChildProcessByStdio } from 'child_process';
 import type { Readable, Writable } from 'stream';
 import { fileURLToPath } from 'url';
 import { TikTokLiveConnection, WebcastEvent, ControlEvent } from 'tiktok-live-connector';
@@ -25,22 +27,66 @@ import {
   extractTikTokViewerCount,
   isAllowedTikTokAvatarHost,
 } from './src/live/tiktokUserExtractor.ts';
+import { APP_CODE, createCommunityLicenseManager } from './src/server/communityLicense.ts';
 
 dotenv.config();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 4016;
+const APP_VERSION = '1.1.0';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', 'lvh.me']);
-const hostOk = (h?: string) => !!h && LOCAL_HOSTS.has(h.replace(/:\d+$/, '').toLowerCase());
+const hostOk = (h?: string) => {
+  if (!h) return false;
+  const clean = h.replace(/:\d+$/, '').toLowerCase();
+  return LOCAL_HOSTS.has(clean) || clean.endsWith('.lvh.me');
+};
 app.use((req, res, next) => {
   const origin = req.headers.origin;
-  if (!hostOk(req.headers.host) || (origin && !hostOk(origin.replace(/^https?:\/\//, '')))) return res.status(403).end();
+  if (!hostOk(req.headers.host) || (origin && origin !== 'null' && !hostOk(origin.replace(/^https?:\/\//, '')))) return res.status(403).end();
   next();
 });
 
 app.use(express.json());
+
+const DATA_DIR = path.join(__dirname, 'data');
+fs.mkdirSync(DATA_DIR, { recursive: true });
+
+// ---------- Cổng Kích Hoạt SĐT Zalo Bản Cộng Đồng Vĩnh Viễn (0đ) ----------
+const communityLicense = createCommunityLicenseManager(DATA_DIR);
+
+app.get('/api/community/status', (_req, res) => {
+  res.json(communityLicense.getStatusPayload());
+});
+
+app.post('/api/community/activate', async (req, res) => {
+  try {
+    const phone = typeof req.body?.phone === 'string' ? req.body.phone : '';
+    const tiktok = typeof req.body?.tiktok === 'string' ? req.body.tiktok : '';
+    const result = await communityLicense.activateWithPhone(phone, tiktok);
+    if (!result.ok) {
+      return res.status(400).json(result);
+    }
+    return res.json(result);
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: (err as Error).message || 'Lỗi kích hoạt bản cộng đồng.' });
+  }
+});
+
+// Quy tắc chặn route an toàn tuyệt đối cho sóng LIVE:
+// - CHỈ redirect 302 -> /activate khi truy cập Bàn Điều Khiển Admin (/) mà chưa kích hoạt.
+// - KHÔNG BAO GIỜ chặn route sân khấu (/?view=stage, /stage), /activate, /api/*, /assets/*, /huong-dan.
+app.use((req, res, next) => {
+  if (req.method === 'GET' && req.path === '/') {
+    const viewParam = String(req.query.view || '').trim().toLowerCase();
+    if (viewParam !== 'stage' && !communityLicense.isActivated()) {
+      return res.redirect(302, '/activate');
+    }
+  }
+  next();
+});
+
 app.use('/assets', express.static(path.join(__dirname, 'public', 'assets')));
 
 interface LiveStats {
@@ -910,6 +956,179 @@ app.get('/api/tts', async (req, res) => {
   }
 });
 
+// ---------- Kiểm tra phiên bản mới & Tự động cập nhật 1-Click Hot-Patch OTA SHA-256 (duongbirken2510/birken-releases) ----------
+const DEFAULT_EXE_UPDATE_URL = `https://github.com/duongbirken2510/birken-releases/releases/download/chinhta-v${APP_VERSION}/Vua-Chinh-Ta-Setup-v${APP_VERSION}.exe`;
+let updateInfo = {
+  checked: false,
+  currentVersion: APP_VERSION,
+  latestVersion: APP_VERSION,
+  hasUpdate: false,
+  downloadUrl: DEFAULT_EXE_UPDATE_URL,
+  patchUrl: '',
+  patchSha256: '',
+  releaseNotes: '',
+  checkedAt: '',
+};
+let isDownloadingUpdate = false;
+
+function copyHotPatchSafe(srcDir: string, destDir: string) {
+  const skipTopLevel = new Set(['data', 'runtime', 'node_modules', 'settings.json']);
+  for (const entry of fs.readdirSync(srcDir)) {
+    if (skipTopLevel.has(entry.toLowerCase())) continue;
+    const srcPath = path.join(srcDir, entry);
+    const destPath = path.join(destDir, entry);
+    const st = fs.statSync(srcPath);
+    if (st.isDirectory()) {
+      fs.mkdirSync(destPath, { recursive: true });
+      copyHotPatchSafe(srcPath, destPath);
+    } else {
+      fs.mkdirSync(path.dirname(destPath), { recursive: true });
+      try {
+        fs.copyFileSync(srcPath, destPath);
+      } catch {}
+    }
+  }
+}
+
+function compareVersionStrings(curVer: string, latestVer: string): number {
+  const a = String(curVer || '0.0.0').replace(/^v/i, '').trim().split('.').map((n) => parseInt(n, 10) || 0);
+  const b = String(latestVer || '0.0.0').replace(/^v/i, '').trim().split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < 3; i++) {
+    if ((b[i] || 0) > (a[i] || 0)) return 1;
+    if ((b[i] || 0) < (a[i] || 0)) return -1;
+  }
+  return 0;
+}
+
+async function checkAppVersionOnStartupOnce() {
+  try {
+    const birkenManifestUrl = 'https://raw.githubusercontent.com/duongbirken2510/birken-releases/main/versions.json';
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4500);
+    const resp = await fetch(birkenManifestUrl, {
+      headers: { Accept: 'application/json', 'Cache-Control': 'no-cache' },
+      signal: controller.signal,
+    }).catch(() => null);
+    clearTimeout(timer);
+    if (resp && resp.ok) {
+      const manifestRaw: any = await resp.json();
+      const hubEntry = manifestRaw?.apps?.[APP_CODE] || manifestRaw?.[APP_CODE];
+      if (hubEntry && hubEntry.latestVersion) {
+        const latestClean = String(hubEntry.latestVersion).replace(/^v/i, '').trim();
+        const hasUpdate = compareVersionStrings(APP_VERSION, latestClean) > 0;
+        updateInfo = {
+          checked: true,
+          currentVersion: APP_VERSION,
+          latestVersion: latestClean || APP_VERSION,
+          hasUpdate,
+          downloadUrl: String(hubEntry.downloadUrl || DEFAULT_EXE_UPDATE_URL).trim(),
+          patchUrl: String(hubEntry.patchUrl || '').trim(),
+          patchSha256: String(hubEntry.patchSha256 || '').trim().toLowerCase(),
+          releaseNotes: hubEntry.releaseNotes || 'Cập nhật Vua Chính Tả Tiếng Việt & tối ưu livestream.',
+          checkedAt: new Date().toISOString(),
+        };
+      }
+    }
+    updateInfo.checked = true;
+  } catch {
+    updateInfo.checked = true;
+  }
+  return updateInfo;
+}
+
+app.get('/api/version', async (req, res) => {
+  if (!updateInfo.checked || req.query.force === '1') await checkAppVersionOnStartupOnce();
+  res.json({ ok: true, ...updateInfo });
+});
+
+app.post('/api/system/auto-update', async (_req, res) => {
+  if (isDownloadingUpdate) {
+    return res.json({ ok: false, error: 'Hệ thống đang tải gói cập nhật ở chế độ nền, vui lòng đợi...' });
+  }
+  isDownloadingUpdate = true;
+  try {
+    await checkAppVersionOnStartupOnce();
+    if (!updateInfo.hasUpdate) {
+      isDownloadingUpdate = false;
+      return res.json({ ok: false, error: `Bạn đang dùng phiên bản mới nhất (v${APP_VERSION}).` });
+    }
+
+    // Ưu tiên Hot-Patch OTA (.ZIP + SHA-256) bảo toàn 100% thư mục data/ & settings.json
+    if (updateInfo.patchUrl) {
+      const patchResp = await fetch(updateInfo.patchUrl, { method: 'GET', redirect: 'follow' });
+      if (!patchResp.ok) throw new Error(`Không tải được gói Hot-Patch OTA (HTTP ${patchResp.status})`);
+      const patchBuf = Buffer.from(await patchResp.arrayBuffer());
+      if (
+        patchBuf.length < 16 * 1024 ||
+        patchBuf[0] !== 0x50 ||
+        patchBuf[1] !== 0x4b ||
+        patchBuf[2] !== 0x03 ||
+        patchBuf[3] !== 0x04
+      ) {
+        throw new Error('Gói Hot-Patch OTA không đúng định dạng ZIP.');
+      }
+      if (updateInfo.patchSha256) {
+        const actualSha = crypto.createHash('sha256').update(patchBuf).digest('hex').toLowerCase();
+        if (actualSha !== updateInfo.patchSha256) {
+          throw new Error('Mã kiểm tra toàn vẹn SHA-256 của gói Hot-Patch không khớp!');
+        }
+      }
+      const otaTmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'chinhta-ota-'));
+      const zipFile = path.join(otaTmpRoot, 'patch.zip');
+      const extractDir = path.join(otaTmpRoot, 'extracted');
+      fs.writeFileSync(zipFile, patchBuf);
+      fs.mkdirSync(extractDir, { recursive: true });
+      if (process.platform === 'win32') {
+        execFileSync(
+          'powershell',
+          [
+            '-NoProfile',
+            '-Command',
+            `Expand-Archive -Path '${zipFile.replace(/'/g, "''")}' -DestinationPath '${extractDir.replace(/'/g, "''")}' -Force`,
+          ],
+          { windowsHide: true }
+        );
+      } else {
+        execFileSync('unzip', ['-oq', zipFile, '-d', extractDir]);
+      }
+      copyHotPatchSafe(extractDir, __dirname);
+      try {
+        fs.rmSync(otaTmpRoot, { recursive: true, force: true });
+      } catch {}
+      isDownloadingUpdate = false;
+      return res.json({
+        ok: true,
+        mode: 'hot-patch',
+        latestVersion: updateInfo.latestVersion,
+        message: `🎉 Đã cập nhật Hot-Patch OTA v${updateInfo.latestVersion} thành công (bảo toàn 100% dữ liệu & bản quyền)! Hãy mở lại phần mềm để áp dụng bản mới.`,
+      });
+    }
+
+    const rawUrl = String(updateInfo.downloadUrl || '').trim();
+    const resp = await fetch(rawUrl, { method: 'GET', redirect: 'follow' });
+    if (!resp.ok) throw new Error(`Không tải được bộ cài (HTTP ${resp.status})`);
+    const buf = Buffer.from(await resp.arrayBuffer());
+    if (buf.length < 5 * 1024 * 1024 || buf[0] !== 0x4d || buf[1] !== 0x5a) {
+      throw new Error('Gói cài đặt tải về không hợp lệ.');
+    }
+    const tempExePath = path.join(os.tmpdir(), `Vua-Chinh-Ta-Setup-v${updateInfo.latestVersion || 'latest'}.exe`);
+    fs.writeFileSync(tempExePath, buf);
+    const child = spawn(tempExePath, ['/SILENT'], { detached: true, stdio: 'ignore', windowsHide: false });
+    child.unref();
+    isDownloadingUpdate = false;
+    return res.json({
+      ok: true,
+      mode: 'installer',
+      tempExePath,
+      latestVersion: updateInfo.latestVersion,
+      message: `🎉 Đã tải xong Vua Chính Tả v${updateInfo.latestVersion}! Đang tự động nâng cấp!`,
+    });
+  } catch (err) {
+    isDownloadingUpdate = false;
+    return res.status(500).json({ ok: false, error: (err as Error).message });
+  }
+});
+
 async function start() {
   const distDir = path.join(__dirname, 'dist');
   const distIndex = path.join(distDir, 'index.html');
@@ -929,7 +1148,11 @@ async function start() {
 
   httpServer = app.listen(PORT, '127.0.0.1', () => {
     console.log(`Vua Chính Tả chạy ở http://localhost:${PORT}  |  Link LIVE Studio: http://lvh.me:${PORT}/?view=stage`);
-    if (wantUser) {
+    checkAppVersionOnStartupOnce().catch(() => {});
+    setTimeout(() => {
+      communityLicense.retryPendingSyncIfNeeded().catch(() => {});
+    }, 2500);
+    if (wantUser && process.env.NO_AUTOCONNECT !== '1') {
       connectTikTok(wantUser).catch((err) => scheduleReconnect(`Chưa kết nối được (${err instanceof Error ? err.message : err})`));
     }
   });

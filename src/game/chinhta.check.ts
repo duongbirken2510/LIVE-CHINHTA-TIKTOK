@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict';
 import { containsBanned, sanitizeViewerNickname } from '../live/bannedWords';
+import {
+  VN_PHONE_FAKE_LIST,
+  normalizeVnPhoneInput,
+  sanitizeTiktokHandle,
+  validateVnZaloPhone,
+} from '../server/communityLicense';
 import { ChinhTaEngine } from './chinhta';
 import { isSameVietnamese, parsePlayerChoice } from './compare';
 import {
@@ -232,4 +238,17 @@ const obsHit = engine.submitChat(
 assert.equal(obsHit.kind, 'correct');
 assert.equal(obsHit.points, 120, 'Khán giả bị trễ sóng OBS 4.8s trả lời ngay khi thấy đề vẫn phải đạt 100% điểm tối đa (120đ)');
 
-console.log('✅ Tất cả 20 bài kiểm thử Vua Chính Tả (1 vs 2 · Bút Sa Gà Chết · Bù Trễ OBS & Đọc Giải Thích) đều PASS tuyệt đối!');
+// 11. Kiểm thử Cổng Kích Hoạt SĐT Zalo Miễn Phí Vĩnh Viễn (FREE_0D)
+assert.equal(normalizeVnPhoneInput('+84 912 888 999'), '0912888999', 'Chuẩn hóa đầu +84 sang 0');
+assert.equal(validateVnZaloPhone('0912888999').valid, true, 'SĐT Zalo di động VN thật phải hợp lệ');
+assert.equal(validateVnZaloPhone('+84 388 123 456').valid, true, 'SĐT +84 hợp lệ phải được chấp nhận');
+assert.equal(validateVnZaloPhone('0999999999').valid, false, 'Phải chặn dãy 7+ số lặp cuối 0999999999');
+assert.equal(validateVnZaloPhone('0311111111').valid, false, 'Phải chặn dãy 7+ số lặp cuối 0311111111');
+assert.equal(validateVnZaloPhone('0123456789').valid, false, 'Phải chặn đầu số không hợp lệ 01');
+assert.equal(validateVnZaloPhone('091234567').valid, false, 'Phải chặn SĐT thiếu số (9 số)');
+for (const fakePhone of VN_PHONE_FAKE_LIST) {
+  assert.equal(validateVnZaloPhone(fakePhone).valid, false, `Phải chặn số sảnh ảo: ${fakePhone}`);
+}
+assert.equal(sanitizeTiktokHandle('@@duong.birken '), 'duong.birken', 'Chuẩn hóa @username TikTok');
+
+console.log('✅ Tất cả bài kiểm thử Vua Chính Tả (1 vs 2 · Bút Sa Gà Chết · Bù Trễ OBS & Cổng SĐT Zalo FREE_0D) đều PASS tuyệt đối!');

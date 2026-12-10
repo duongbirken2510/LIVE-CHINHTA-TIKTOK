@@ -1,5 +1,7 @@
-const params = new URLSearchParams(window.location.search);
-export const IS_STAGE = params.get('view') === 'stage' || params.has('overlay');
+const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
+const pathname = typeof window !== 'undefined' ? window.location.pathname.replace(/\/+$/, '') : '';
+export const IS_STAGE = params.get('view') === 'stage' || params.has('overlay') || pathname === '/stage';
+export const IS_ACTIVATE = pathname === '/activate';
 export const MUTE = params.get('mute') === '1';
 export const STAGE_ID = IS_STAGE ? Math.random().toString(36).slice(2, 10) : '';
 

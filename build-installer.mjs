@@ -5,15 +5,20 @@
  *  2) release/Vua-Chinh-Ta-Setup-v1.0.exe         --> 1 FILE CÀI ĐẶT .EXE DUY NHẤT (nhúng sẵn Node.js + node_modules + dist + tạo icon Desktop)
  */
 
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
+const PKG_JSON = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf8'));
+const APP_VERSION = String(PKG_JSON.version || '1.1.0').replace(/^v/i, '').trim();
 const RELEASE_ROOT = path.join(ROOT_DIR, 'release');
 const STAGE_DIR = path.join(RELEASE_ROOT, 'Vua-Chinh-Ta-Package');
-const SETUP_EXE_PATH = path.join(RELEASE_ROOT, 'Vua-Chinh-Ta-Setup-v1.0.1.exe');
+const PATCH_STAGE_DIR = path.join(RELEASE_ROOT, 'Vua-Chinh-Ta-HotPatch-Stage');
+const SETUP_EXE_PATH = path.join(RELEASE_ROOT, `Vua-Chinh-Ta-Setup-v${APP_VERSION}.exe`);
+const PATCH_ZIP_PATH = path.join(RELEASE_ROOT, `Vua-Chinh-Ta-HotPatch-v${APP_VERSION}.zip`);
 
 function findCscExe() {
   const candidates = [
@@ -259,7 +264,7 @@ public class SetupForm : Form
 
     public SetupForm()
     {
-        this.Text = "Cài Đặt Vua Chính Tả (LIVE-CHINHTA-TIKTOK v1.0) - Duong Birken";
+        this.Text = "Cài Đặt Vua Chính Tả (LIVE-CHINHTA-TIKTOK v${APP_VERSION}) - Duong Birken";
         this.Size = new Size(585, 410);
         this.FormBorderStyle = FormBorderStyle.FixedDialog;
         this.MaximizeBox = false;
@@ -269,7 +274,7 @@ public class SetupForm : Form
         this.Font = new Font("Segoe UI", 9.5f, FontStyle.Regular);
 
         lblTitle = new Label();
-        lblTitle.Text = "👑 VUA CHÍNH TẢ — ĐẤU TRƯỜNG 1 VS 2 (v1.0)";
+        lblTitle.Text = "👑 VUA CHÍNH TẢ — ĐẤU TRƯỜNG 1 VS 2 (v${APP_VERSION})";
         lblTitle.Font = new Font("Segoe UI", 15f, FontStyle.Bold);
         lblTitle.ForeColor = Color.FromArgb(251, 191, 36);
         lblTitle.Location = new Point(28, 20);
@@ -549,7 +554,7 @@ public class SetupForm : Form
             this.BeginInvoke(new Action(() =>
             {
                 MessageBox.Show(
-                    "🎉 Đã cài đặt thành công Vua Chính Tả (LIVE-CHINHTA-TIKTOK v1.0)!\\n\\n" +
+                    "🎉 Đã cài đặt thành công Vua Chính Tả (LIVE-CHINHTA-TIKTOK v${APP_VERSION})!\\n\\n" +
                     "👉 Biểu tượng 'Vua Chính Tả - TikTok LIVE' đã được tạo ngoài màn hình Desktop.\\n" +
                     "👉 Link gắn vào TikTok LIVE Studio (1080x1920): http://lvh.me:4016/?view=stage",
                     "Cài Đặt Hoàn Tất",
@@ -595,9 +600,72 @@ public class SetupForm : Form
   fs.unlinkSync(tempCs);
 }
 
+function buildHotPatchZip(rootLauncherExe) {
+  if (fs.existsSync(PATCH_STAGE_DIR)) {
+    fs.rmSync(PATCH_STAGE_DIR, { recursive: true, force: true });
+  }
+  fs.mkdirSync(PATCH_STAGE_DIR, { recursive: true });
+
+  // Đóng gói Hot-Patch OTA (.ZIP): TUYỆT ĐỐI KHÔNG bao gồm thư mục data/ và settings.json
+  for (const dirName of ['dist', 'src', 'public']) {
+    const srcPath = path.join(ROOT_DIR, dirName);
+    if (fs.existsSync(srcPath)) {
+      copyDirectorySync(srcPath, path.join(PATCH_STAGE_DIR, dirName), new Set(['.vite', '.cache']));
+    }
+  }
+  for (const file of [
+    'server.ts',
+    'package.json',
+    'tsconfig.json',
+    'vite.config.ts',
+    'index.html',
+    'BAT-LIVE.bat',
+    'TAT-LIVE.bat',
+    'README.md',
+  ]) {
+    const src = path.join(ROOT_DIR, file);
+    if (fs.existsSync(src)) fs.copyFileSync(src, path.join(PATCH_STAGE_DIR, file));
+  }
+  if (fs.existsSync(rootLauncherExe)) {
+    fs.copyFileSync(rootLauncherExe, path.join(PATCH_STAGE_DIR, 'Vua-Chinh-Ta.exe'));
+  }
+
+  if (fs.existsSync(PATCH_ZIP_PATH)) fs.unlinkSync(PATCH_ZIP_PATH);
+  execSync(
+    `powershell -NoProfile -Command "Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::CreateFromDirectory('${PATCH_STAGE_DIR.replace(/'/g, "''")}', '${PATCH_ZIP_PATH.replace(/'/g, "''")}', [System.IO.Compression.CompressionLevel]::Optimal, $false)"`,
+    { stdio: 'inherit' }
+  );
+  fs.rmSync(PATCH_STAGE_DIR, { recursive: true, force: true });
+
+  const patchBuf = fs.readFileSync(PATCH_ZIP_PATH);
+  const sha256 = crypto.createHash('sha256').update(patchBuf).digest('hex');
+  fs.writeFileSync(
+    path.join(RELEASE_ROOT, 'release-manifest.json'),
+    JSON.stringify(
+      {
+        appCode: 'vua-chinh-ta',
+        appName: 'Vua Chính Tả Tiếng Việt',
+        tier: 'FREE_0D',
+        version: APP_VERSION,
+        tag: `chinhta-v${APP_VERSION}`,
+        setupExe: path.basename(SETUP_EXE_PATH),
+        setupSizeBytes: fs.existsSync(SETUP_EXE_PATH) ? fs.statSync(SETUP_EXE_PATH).size : 0,
+        patchZip: path.basename(PATCH_ZIP_PATH),
+        patchSizeBytes: patchBuf.length,
+        patchSha256: sha256,
+        builtAt: new Date().toISOString(),
+      },
+      null,
+      2
+    ),
+    'utf8'
+  );
+  return { sha256, sizeBytes: patchBuf.length };
+}
+
 function main() {
   console.log('======================================================================');
-  console.log('  👑 ĐANG ĐÓNG GÓI BỘ CÀI ĐẶT .EXE 1-CLICK: VUA CHÍNH TẢ (v1.0)');
+  console.log(`  👑 ĐANG ĐÓNG GÓI BỘ CÀI ĐẶT .EXE 1-CLICK + HOT-PATCH OTA: VUA CHÍNH TẢ (v${APP_VERSION})`);
   console.log('======================================================================');
 
   fs.mkdirSync(RELEASE_ROOT, { recursive: true });
@@ -696,9 +764,15 @@ function main() {
   fs.unlinkSync(payloadZipPath);
   fs.rmSync(STAGE_DIR, { recursive: true, force: true });
 
+  console.log(`  [+] Đang đóng gói Hot-Patch OTA (.ZIP + SHA-256, không chứa data/) ...`);
+  const patchInfo = buildHotPatchZip(rootLauncherExe);
+
   const finalSizeMb = (fs.statSync(SETUP_EXE_PATH).size / (1024 * 1024)).toFixed(2);
+  const patchSizeMb = (patchInfo.sizeBytes / (1024 * 1024)).toFixed(2);
   console.log('======================================================================');
   console.log(`  🎉 HOÀN TẤT! File bộ cài .EXE: ${SETUP_EXE_PATH} (${finalSizeMb} MB)`);
+  console.log(`  📦 Hot-Patch OTA .ZIP       : ${PATCH_ZIP_PATH} (${patchSizeMb} MB)`);
+  console.log(`  🔐 Hot-Patch SHA-256        : ${patchInfo.sha256}`);
   console.log(`  🚀 File Launcher nhanh tại gốc: ${rootLauncherExe}`);
   console.log('======================================================================');
 }

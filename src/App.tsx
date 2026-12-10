@@ -1,11 +1,12 @@
 import { GameControls } from './game/GameControls';
 import { GameStage } from './game/GameStage';
 import { useGame } from './game/useGame';
+import { ActivatePage } from './live/ActivatePage';
 import { Dashboard } from './live/Dashboard';
-import { IS_STAGE } from './live/page';
+import { IS_ACTIVATE, IS_STAGE } from './live/page';
 import { StageFrame } from './live/StageFrame';
 
-export default function App() {
+function GameApp() {
   const {
     status,
     caiDat,
@@ -61,4 +62,11 @@ export default function App() {
       }
     />
   );
+}
+
+export default function App() {
+  if (IS_ACTIVATE) {
+    return <ActivatePage />;
+  }
+  return <GameApp />;
 }
